@@ -1,0 +1,827 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>🎵 Sonata — Relational Music Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet"/>
+<style>
+:root{--bg:#0d0d0d;--s1:#141414;--s2:#1a1a1a;--s3:#222;--s4:#2a2a2a;
+--green:#1db954;--green2:#1ed760;--text:#fff;--muted:#a7a7a7;
+--border:#2a2a2a;--red:#e74c3c;--blue:#3498db;--gold:#f1c40f;--purple:#9b59b6;}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;
+display:grid;grid-template-rows:calc(100vh - 88px) 88px;height:100vh;overflow:hidden;}
+.app{display:grid;grid-template-columns:220px 1fr;overflow:hidden;}
+
+/* SIDEBAR */
+.sidebar{background:var(--s1);display:flex;flex-direction:column;gap:0.5rem;
+overflow-y:auto;border-right:1px solid var(--border);padding:1rem 0.75rem;}
+.logo{font-size:1.3rem;font-weight:800;color:var(--green);padding:0.5rem 0.5rem 1rem;
+border-bottom:1px solid var(--border);margin-bottom:0.5rem;}
+.logo small{display:block;font-size:0.6rem;color:var(--muted);font-family:'JetBrains Mono',monospace;font-weight:400;letter-spacing:2px;margin-top:2px;}
+.nav-item{display:flex;align-items:center;gap:0.6rem;padding:0.55rem 0.75rem;
+border-radius:6px;cursor:pointer;color:var(--muted);font-weight:600;font-size:0.84rem;transition:all 0.15s;}
+.nav-item:hover,.nav-item.active{background:var(--s3);color:var(--text);}
+.nav-sep{font-size:0.58rem;font-family:'JetBrains Mono',monospace;letter-spacing:3px;
+color:var(--s4);text-transform:uppercase;padding:0.8rem 0.5rem 0.3rem;}
+
+/* MAIN */
+.main{overflow-y:auto;background:linear-gradient(180deg,#12122a 0%,var(--bg) 350px);}
+.topbar{display:flex;align-items:center;gap:1rem;padding:1.25rem 1.75rem 0.75rem;
+position:sticky;top:0;z-index:50;background:rgba(13,13,13,0.9);backdrop-filter:blur(14px);}
+.page-title{font-size:1.4rem;font-weight:800;white-space:nowrap;}
+.search-wrap{position:relative;flex:1;max-width:380px;}
+.s-input{width:100%;background:var(--s3);border:none;color:var(--text);
+padding:0.55rem 1rem 0.55rem 2.3rem;border-radius:20px;font-family:'Outfit',sans-serif;
+font-size:0.85rem;outline:none;transition:all 0.2s;}
+.s-input:focus{background:var(--s4);box-shadow:0 0 0 2px var(--green);}
+.s-icon{position:absolute;left:0.8rem;top:50%;transform:translateY(-50%);color:var(--muted);font-size:0.85rem;}
+.sugg{position:absolute;top:110%;left:0;right:0;background:var(--s2);
+border:1px solid var(--border);border-radius:10px;overflow:hidden;
+z-index:200;display:none;box-shadow:0 8px 24px rgba(0,0,0,0.6);}
+.sugg.show{display:block;}
+.sugg-item{padding:0.55rem 1rem;cursor:pointer;display:flex;align-items:center;
+gap:0.6rem;font-size:0.82rem;transition:background 0.1s;}
+.sugg-item:hover{background:var(--s3);}
+.stag{font-size:0.6rem;font-family:'JetBrains Mono',monospace;
+padding:0.12rem 0.35rem;border-radius:3px;}
+.stag.song{background:rgba(29,185,84,0.15);color:var(--green);}
+.stag.artist{background:rgba(52,152,219,0.15);color:var(--blue);}
+.stag.genre{background:rgba(241,196,15,0.15);color:var(--gold);}
+.stag.mood{background:rgba(155,89,182,0.15);color:var(--purple);}
+
+/* FILTER BAR */
+.filter-bar{display:flex;gap:0.4rem;padding:0 1.75rem 0.75rem;flex-wrap:wrap;align-items:center;}
+.fbtn{padding:0.3rem 0.8rem;border-radius:16px;border:1px solid var(--border);
+background:transparent;color:var(--muted);font-family:'Outfit',sans-serif;font-size:0.78rem;cursor:pointer;transition:all 0.15s;}
+.fbtn:hover,.fbtn.on{background:var(--green);color:#000;border-color:var(--green);font-weight:700;}
+.fsel{padding:0.3rem 0.75rem;border-radius:16px;border:1px solid var(--border);
+background:var(--s2);color:var(--muted);font-family:'Outfit',sans-serif;font-size:0.78rem;outline:none;}
+.fsel option{background:var(--s2);}
+
+/* CONTENT */
+.content{padding:0 1.75rem 3rem;}
+
+/* STATS GRID */
+.stat-row{display:grid;grid-template-columns:repeat(6,1fr);gap:0.75rem;margin-bottom:1.5rem;}
+.stat-card{background:var(--s2);border-radius:10px;padding:1rem;border:1px solid var(--border);}
+.stat-label{font-size:0.6rem;font-family:'JetBrains Mono',monospace;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:0.3rem;}
+.stat-val{font-size:1.4rem;font-weight:800;color:var(--green);}
+.stat-sub{font-size:0.68rem;color:var(--muted);margin-top:1px;}
+
+/* CHARTS */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1.5rem;}
+.chart-card{background:var(--s2);border-radius:10px;padding:1.25rem;border:1px solid var(--border);}
+.chart-title{font-size:0.65rem;font-family:'JetBrains Mono',monospace;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:1rem;}
+.bar-row{display:flex;align-items:center;gap:0.6rem;margin-bottom:0.55rem;}
+.bar-label{font-size:0.75rem;width:130px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex-shrink:0;}
+.bar-track{flex:1;height:6px;background:var(--s4);border-radius:3px;}
+.bar-fill{height:100%;background:var(--green);border-radius:3px;transition:width 0.5s;}
+.bar-val{font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);width:30px;text-align:right;}
+
+/* SECTION HEAD */
+.sec{display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;margin-top:1.25rem;}
+.sec-t{font-size:1.2rem;font-weight:800;}
+.sec-s{font-size:0.75rem;color:var(--muted);}
+
+/* SONGS TABLE */
+.th-row{display:grid;grid-template-columns:32px 36px 1fr 140px 90px 60px 70px 80px;
+gap:0.5rem;padding:0.4rem 0.6rem;border-bottom:1px solid var(--border);margin-bottom:0.25rem;}
+.th-row span{font-size:0.6rem;font-family:'JetBrains Mono',monospace;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.s-row{display:grid;grid-template-columns:32px 36px 1fr 140px 90px 60px 70px 80px;
+gap:0.5rem;align-items:center;padding:0.45rem 0.6rem;border-radius:7px;transition:background 0.12s;cursor:pointer;}
+.s-row:hover{background:var(--s2);}
+.s-row.on{background:rgba(29,185,84,0.08);}
+.s-num{font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:var(--muted);text-align:center;}
+.s-row.on .s-num{color:var(--green);}
+.play-circle{width:28px;height:28px;border-radius:50%;background:var(--green);border:none;
+cursor:pointer;display:flex;align-items:center;justify-content:center;
+font-size:0.7rem;color:#000;font-weight:700;opacity:0;transition:opacity 0.15s;flex-shrink:0;}
+.s-row:hover .play-circle,.s-row.on .play-circle{opacity:1;}
+.s-title-col .t{font-size:0.87rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.s-row.on .t{color:var(--green);}
+.s-title-col .sub{font-size:0.7rem;color:var(--muted);}
+.s-art{font-size:0.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.badge{display:inline-block;padding:0.1rem 0.45rem;border-radius:3px;
+font-size:0.65rem;font-family:'JetBrains Mono',monospace;background:var(--s3);color:var(--muted);}
+.s-yr{font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.s-dur{font-size:0.75rem;color:var(--muted);font-family:'JetBrains Mono',monospace;}
+.row-acts{display:flex;gap:0.25rem;}
+.ib{background:none;border:none;cursor:pointer;font-size:0.9rem;
+padding:0.2rem;border-radius:50%;color:var(--muted);transition:all 0.12s;}
+.ib:hover{color:var(--text);background:var(--s3);}
+.ib.liked{color:var(--red);}
+.stars-row{display:flex;gap:0.1rem;}
+.star{cursor:pointer;font-size:0.9rem;color:var(--s4);transition:color 0.1s;}
+.star.on{color:var(--gold);}
+
+/* ARTIST / ALBUM CARDS */
+.card-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:0.85rem;margin-bottom:1.5rem;}
+.acard{background:var(--s2);border-radius:10px;padding:1.1rem;border:1px solid var(--border);cursor:pointer;transition:border-color 0.15s;text-align:center;}
+.acard:hover{border-color:var(--green);}
+.acard-ico{font-size:2.2rem;margin-bottom:0.4rem;}
+.acard-name{font-weight:700;font-size:0.85rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.acard-sub{font-size:0.68rem;color:var(--muted);margin-top:0.15rem;}
+
+/* PLAYLISTS */
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem;margin-bottom:1.5rem;}
+.pl-card{background:var(--s2);border-radius:10px;padding:1.25rem;border:1px solid var(--border);}
+.pl-head{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:0.75rem;}
+.pl-name{font-weight:700;font-size:1rem;}
+.pl-meta{font-size:0.7rem;color:var(--muted);margin-top:0.2rem;}
+.pl-track{display:flex;align-items:center;gap:0.5rem;padding:0.3rem 0;border-top:1px solid var(--border);font-size:0.8rem;}
+.pl-track-num{font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);width:18px;}
+.pl-track-title{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pl-track-dur{font-family:'JetBrains Mono',monospace;font-size:0.68rem;color:var(--muted);}
+.pl-badges{display:flex;gap:0.3rem;flex-wrap:wrap;margin-top:0.5rem;}
+.pill{padding:0.15rem 0.45rem;border-radius:10px;font-size:0.65rem;font-family:'JetBrains Mono',monospace;}
+.pill.pub{background:rgba(29,185,84,0.15);color:var(--green);}
+.pill.priv{background:rgba(231,76,60,0.15);color:var(--red);}
+.pill.collab{background:rgba(52,152,219,0.15);color:var(--blue);}
+
+/* MOODS */
+.mood-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:0.75rem;margin-bottom:1.5rem;}
+.mood-card{border-radius:10px;padding:1.25rem;text-align:center;cursor:pointer;
+border:2px solid transparent;transition:all 0.2s;}
+.mood-card:hover,.mood-card.sel{border-color:white;transform:translateY(-2px);}
+.mood-emoji{font-size:2rem;margin-bottom:0.4rem;}
+.mood-name{font-weight:700;font-size:0.9rem;}
+
+/* SQL SHOWCASE */
+.sql-layout{display:grid;grid-template-columns:260px 1fr;gap:1rem;}
+.sql-list{display:flex;flex-direction:column;gap:0.25rem;max-height:70vh;overflow-y:auto;}
+.sql-item{padding:0.55rem 0.75rem;border-radius:7px;cursor:pointer;transition:background 0.12s;border:1px solid transparent;}
+.sql-item:hover{background:var(--s2);}
+.sql-item.active{background:var(--s2);border-color:var(--green);}
+.sql-item-label{font-size:0.82rem;font-weight:600;}
+.sql-item-cat{font-size:0.6rem;font-family:'JetBrains Mono',monospace;padding:0.1rem 0.35rem;border-radius:3px;margin-top:0.2rem;display:inline-block;}
+.cat-JOIN{background:rgba(29,185,84,0.15);color:var(--green);}
+.cat-AGGREGATE{background:rgba(52,152,219,0.15);color:var(--blue);}
+.cat-WINDOW{background:rgba(155,89,182,0.15);color:var(--purple);}
+.cat-SUBQUERY{background:rgba(241,196,15,0.15);color:var(--gold);}
+.cat-VIEW{background:rgba(230,126,34,0.15);color:#e67e22;}
+.cat-ANTI-JOIN{background:rgba(231,76,60,0.15);color:var(--red);}
+.cat-ADVANCED,.cat-PIVOT,.cat-PROCEDURE{background:rgba(149,165,166,0.15);color:#95a5a6;}
+.sql-panel{background:var(--s2);border-radius:10px;border:1px solid var(--border);overflow:hidden;}
+.sql-top{padding:1rem 1.25rem;border-bottom:1px solid var(--border);}
+.sql-code{background:#0a0a0a;padding:1rem 1.25rem;font-family:'JetBrains Mono',monospace;
+font-size:0.75rem;color:#a8ff78;overflow-x:auto;white-space:pre-wrap;max-height:120px;overflow-y:auto;}
+.sql-results{overflow-x:auto;max-height:calc(70vh - 200px);}
+.rtable{width:100%;border-collapse:collapse;font-size:0.78rem;}
+.rtable th{background:var(--s3);padding:0.5rem 0.75rem;text-align:left;
+font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase;white-space:nowrap;}
+.rtable td{padding:0.45rem 0.75rem;border-top:1px solid var(--border);white-space:nowrap;}
+.rtable tr:hover td{background:rgba(255,255,255,0.02);}
+
+/* FORMS */
+.form-box{background:var(--s2);border-radius:10px;padding:1.25rem;border:1px solid var(--border);margin-bottom:1rem;}
+.fg4{display:grid;grid-template-columns:repeat(4,1fr);gap:0.6rem;margin-top:0.6rem;}
+.fg3{display:grid;grid-template-columns:1fr 1fr 1fr auto;gap:0.6rem;margin-top:0.6rem;}
+.fg2{display:grid;grid-template-columns:1fr 1fr auto;gap:0.6rem;margin-top:0.6rem;}
+.fi{background:var(--s3);border:1px solid var(--border);color:var(--text);
+padding:0.5rem 0.75rem;border-radius:7px;font-family:'Outfit',sans-serif;font-size:0.82rem;width:100%;outline:none;transition:border-color 0.2s;}
+.fi:focus{border-color:var(--green);}
+.fi option{background:var(--s2);}
+.btn-g{background:var(--green);color:#000;border:none;border-radius:7px;
+padding:0.5rem 1.1rem;font-family:'Outfit',sans-serif;font-weight:700;font-size:0.82rem;cursor:pointer;white-space:nowrap;transition:all 0.15s;}
+.btn-g:hover{background:var(--green2);}
+.btn-r{background:transparent;color:var(--red);border:1px solid var(--red);
+border-radius:6px;padding:0.28rem 0.6rem;font-family:'Outfit',sans-serif;font-size:0.72rem;cursor:pointer;transition:all 0.15s;}
+.btn-r:hover{background:var(--red);color:#fff;}
+.btn-b{background:transparent;color:var(--blue);border:1px solid var(--blue);
+border-radius:6px;padding:0.28rem 0.6rem;font-family:'Outfit',sans-serif;font-size:0.72rem;cursor:pointer;transition:all 0.15s;}
+.btn-b:hover{background:var(--blue);color:#fff;}
+
+/* MANAGE TABLE */
+.manage-table{width:100%;border-collapse:collapse;font-size:0.8rem;}
+.manage-table th{background:var(--s3);padding:0.5rem 0.75rem;text-align:left;
+font-family:'JetBrains Mono',monospace;font-size:0.62rem;letter-spacing:1px;color:var(--muted);text-transform:uppercase;}
+.manage-table td{padding:0.45rem 0.75rem;border-top:1px solid var(--border);}
+.manage-table tr:hover td{background:rgba(255,255,255,0.02);}
+
+/* PLAYER */
+.player{background:#0f0f0f;border-top:1px solid var(--border);
+display:grid;grid-template-columns:260px 1fr 180px;align-items:center;padding:0 1.25rem;gap:1rem;}
+.p-info{display:flex;align-items:center;gap:0.65rem;}
+.p-disc{width:42px;height:42px;border-radius:7px;background:linear-gradient(135deg,var(--green),#064d1e);
+display:flex;align-items:center;justify-content:center;font-size:1.2rem;
+animation:spin 4s linear infinite;animation-play-state:paused;flex-shrink:0;}
+.p-disc.on{animation-play-state:running;}
+@keyframes spin{to{transform:rotate(360deg)}}
+.p-title{font-size:0.84rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:130px;}
+.p-artist{font-size:0.7rem;color:var(--muted);}
+.p-like{background:none;border:none;cursor:pointer;font-size:0.95rem;color:var(--muted);}
+.p-center{display:flex;flex-direction:column;align-items:center;gap:0.35rem;}
+.p-ctrls{display:flex;align-items:center;gap:0.85rem;}
+.pc{background:none;border:none;cursor:pointer;color:var(--muted);font-size:1rem;transition:color 0.15s;}
+.pc:hover{color:var(--text);}
+.pp{background:var(--text);border:none;border-radius:50%;width:33px;height:33px;
+display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:0.9rem;transition:transform 0.15s;}
+.pp:hover{transform:scale(1.1);}
+.p-prog{width:100%;display:flex;align-items:center;gap:0.4rem;}
+.p-t{font-family:'JetBrains Mono',monospace;font-size:0.65rem;color:var(--muted);min-width:28px;}
+.p-bar{flex:1;height:3px;background:var(--s4);border-radius:2px;cursor:pointer;}
+.p-bar:hover{height:5px;}
+.p-fill{height:100%;background:var(--green);border-radius:2px;pointer-events:none;}
+.p-right{display:flex;align-items:center;gap:0.5rem;justify-content:flex-end;}
+.p-vol{width:70px;height:3px;background:var(--s4);border-radius:2px;cursor:pointer;}
+.p-vol-f{height:100%;background:var(--muted);border-radius:2px;width:70%;}
+
+/* MISC */
+.empty{text-align:center;padding:2.5rem;color:var(--muted);font-size:0.82rem;}
+.toast{position:fixed;bottom:6.5rem;right:1.5rem;background:var(--green);color:#000;
+padding:0.65rem 1.1rem;border-radius:8px;font-weight:700;font-size:0.82rem;
+transform:translateY(60px);opacity:0;transition:all 0.3s;z-index:999;}
+.toast.show{transform:translateY(0);opacity:1;}
+.toast.err{background:var(--red);color:#fff;}
+.spinner{text-align:center;padding:2rem;color:var(--muted);font-size:0.85rem;}
+</style>
+</head>
+<body>
+<div class="app">
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="logo">🎵 Sonata<small>RELATIONAL MUSIC HUB</small></div>
+  <div class="nav-item active" id="nav-dash" onclick="go('dash')">📊 Dashboard</div>
+  <div class="nav-item" id="nav-songs" onclick="go('songs')">🎵 Songs</div>
+  <div class="nav-item" id="nav-artists" onclick="go('artists')">🎤 Artists</div>
+  <div class="nav-item" id="nav-playlists" onclick="go('playlists')">📋 Playlists</div>
+  <div class="nav-item" id="nav-mood" onclick="go('mood')">🌈 Mood Mix</div>
+  <div class="nav-sep">Advanced</div>
+  <div class="nav-item" id="nav-showcase" onclick="go('showcase')">🔬 SQL Showcase</div>
+  <div class="nav-item" id="nav-manage" onclick="go('manage')">⚙️ Manage Catalog</div>
+</aside>
+
+<!-- MAIN -->
+<main class="main" id="mainEl">
+  <div class="topbar">
+    <div class="page-title" id="pgTitle">Dashboard</div>
+    <div class="search-wrap">
+      <span class="s-icon">🔍</span>
+      <input class="s-input" id="sInput" placeholder="Search songs, artists, genres…" autocomplete="off"/>
+      <div class="sugg" id="sugg"></div>
+    </div>
+  </div>
+  <div class="filter-bar" id="fbar" style="display:none">
+    <button class="fbtn on" onclick="setF('all',this)">All</button>
+    <button class="fbtn" onclick="setF('genre',this)">Genre</button>
+    <button class="fbtn" onclick="setF('artist',this)">Artist</button>
+    <button class="fbtn" onclick="setF('year',this)">Year</button>
+    <select class="fsel" id="fGenre" style="display:none" onchange="doF()"><option value="">All Genres</option></select>
+    <select class="fsel" id="fArtist" style="display:none" onchange="doF()"><option value="">All Artists</option></select>
+    <input class="fsel fi" type="number" id="fYear" placeholder="Year" style="display:none;width:90px" oninput="doF()"/>
+  </div>
+  <div class="content" id="content"><div class="spinner">Loading…</div></div>
+</main>
+</div>
+
+<!-- PLAYER -->
+<div class="player">
+  <div class="p-info">
+    <div class="p-disc" id="pDisc">🎵</div>
+    <div style="min-width:0">
+      <div class="p-title" id="pTitle">No song playing</div>
+      <div class="p-artist" id="pArtist">—</div>
+    </div>
+    <button class="p-like" id="pLike" onclick="likeNow()">🤍</button>
+  </div>
+  <div class="p-center">
+    <div class="p-ctrls">
+      <button class="pc" onclick="prev()">⏮</button>
+      <button class="pp" id="pp" onclick="tog()">▶</button>
+      <button class="pc" onclick="next()">⏭</button>
+    </div>
+    <div class="p-prog">
+      <span class="p-t" id="pCur">0:00</span>
+      <div class="p-bar" id="pBar" onclick="seek(event)"><div class="p-fill" id="pFill" style="width:0"></div></div>
+      <span class="p-t" id="pTot">0:00</span>
+    </div>
+  </div>
+  <div class="p-right">🔊<div class="p-vol" onclick="vol(event)"><div class="p-vol-f" id="pVF"></div></div></div>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="AUD"></audio>
+
+<script>
+const API='http://localhost:3000';
+const AUD=document.getElementById('AUD');
+let curSongs=[],curIdx=-1,isPlay=false,likedSet=new Set();
+let genres=[],artists=[],albums=[],playlists=[],users=[],moods=[];
+let activeF='all', curPage='dash';
+
+// ━━━ BOOT ━━━
+async function boot(){
+  try{
+    [genres,artists,albums,playlists,users,moods]=await Promise.all([
+      G('/genres'),G('/artists'),G('/albums'),G('/playlists'),G('/users'),G('/moods')
+    ]);
+    fillDropdowns();
+    go('dash');
+  }catch(e){
+    set(`<div class="empty" style="color:var(--red)">⚠️ Cannot reach server.<br>Run <b>node server.js</b> in CMD first, then refresh!</div>`);
+  }
+}
+
+async function G(url){const r=await fetch(API+url);return r.json();}
+async function P(url,body){const r=await fetch(API+url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
+async function D(url){const r=await fetch(API+url,{method:'DELETE'});return r.json();}
+async function PUT(url,body){const r=await fetch(API+url,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});return r.json();}
+
+function set(h){document.getElementById('content').innerHTML=h;}
+function fmt(s){if(!s)return'0:00';s=Math.floor(s);return`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;}
+function esc(s){return String(s||'').replace(/'/g,"\\'")}
+function toast(m,e=false){const t=document.getElementById('toast');t.textContent=m;t.className='toast show'+(e?' err':'');setTimeout(()=>t.className='toast',2500);}
+
+function fillDropdowns(){
+  let fg=document.getElementById('fGenre'),fa=document.getElementById('fArtist');
+  genres.forEach(g=>fg.innerHTML+=`<option value="${g.name}">${g.name}</option>`);
+  artists.forEach(a=>fa.innerHTML+=`<option value="${a.name}">${a.name}</option>`);
+}
+
+function go(page){
+  curPage=page;
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const el=document.getElementById('nav-'+page);if(el)el.classList.add('active');
+  document.getElementById('fbar').style.display=page==='songs'?'flex':'none';
+  const titles={dash:'Dashboard',songs:'Songs',artists:'Artists',
+    playlists:'Playlists',mood:'Mood Mix Generator',showcase:'SQL Showcase',manage:'Manage Catalog'};
+  document.getElementById('pgTitle').textContent=titles[page]||page;
+  if(page==='dash') renderDash();
+  else if(page==='songs') loadSongs();
+  else if(page==='artists') renderArtists();
+  else if(page==='playlists') renderPlaylists();
+  else if(page==='mood') renderMood();
+  else if(page==='showcase') renderShowcase();
+  else if(page==='manage') renderManage();
+}
+
+// ━━━ DASHBOARD ━━━
+async function renderDash(){
+  set('<div class="spinner">Loading dashboard…</div>');
+  const d=await G('/stats');
+  const c=d.counts;
+  const maxP=d.topSongs[0]?.play_count||1;
+  const maxG=d.topGenres[0]?.total||1;
+  set(`
+    <div class="stat-row">
+      <div class="stat-card"><div class="stat-label">Songs</div><div class="stat-val">${c.songs}</div></div>
+      <div class="stat-card"><div class="stat-label">Artists</div><div class="stat-val">${c.artists}</div></div>
+      <div class="stat-card"><div class="stat-label">Albums</div><div class="stat-val">${c.albums}</div></div>
+      <div class="stat-card"><div class="stat-label">Playlists</div><div class="stat-val">${c.playlists}</div></div>
+      <div class="stat-card"><div class="stat-label">Total Plays</div><div class="stat-val">${c.plays}</div></div>
+      <div class="stat-card"><div class="stat-label">Avg Rating</div><div class="stat-val" style="color:var(--gold)">${c.avg_rating||'—'}★</div></div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">🔥 Most Played Songs</div>
+        ${d.topSongs.map(s=>`<div class="bar-row">
+          <div class="bar-label">${s.title}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(s.play_count/maxP*100)}%"></div></div>
+          <div class="bar-val">${s.play_count}</div>
+        </div>`).join('')}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🎸 Top Genres by Plays</div>
+        ${d.topGenres.map(g=>`<div class="bar-row">
+          <div class="bar-label">${g.name}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(g.total/maxG*100)}%;background:var(--blue)"></div></div>
+          <div class="bar-val">${g.total}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+    <div class="chart-row">
+      <div class="chart-card">
+        <div class="chart-title">⭐ Rating Distribution</div>
+        ${d.ratingDist.map(r=>`<div class="bar-row">
+          <div class="bar-label">${'★'.repeat(r.stars)}${'☆'.repeat(5-r.stars)}</div>
+          <div class="bar-track"><div class="bar-fill" style="width:${r.cnt*20}%;background:var(--gold)"></div></div>
+          <div class="bar-val">${r.cnt}</div>
+        </div>`).join('')}
+      </div>
+      <div class="chart-card">
+        <div class="chart-title">🕐 Recent Plays</div>
+        ${d.recentPlays.map(r=>`<div class="bar-row">
+          <div class="bar-label">${r.title}</div>
+          <div style="flex:1;font-size:0.7rem;color:var(--muted)">${r.artist||'—'}</div>
+          <div class="bar-val" style="font-size:0.62rem;width:55px">${new Date(r.played_at).toLocaleDateString()}</div>
+        </div>`).join('')}
+      </div>
+    </div>
+  `);
+}
+
+// ━━━ SONGS ━━━
+async function loadSongs(params={}){
+  set('<div class="spinner">Loading songs…</div>');
+  const qs=new URLSearchParams(params).toString();
+  const data=await G('/songs'+(qs?'?'+qs:''));
+  curSongs=data;
+  renderSongs(data,'Songs');
+}
+
+function renderSongs(list,title){
+  set(`
+    <div class="sec"><div><div class="sec-t">${title}</div><div class="sec-s">${list.length} tracks</div></div>
+    <button class="btn-g" onclick="playAll()">▶ Play All</button></div>
+    <div class="th-row"><span>#</span><span></span><span>Title</span><span>Artist</span><span>Genre</span><span>Year</span><span>Dur</span><span>Rating / Acts</span></div>
+    <div id="rows">${list.length?list.map((s,i)=>rowHTML(s,i)).join(''):'<div class="empty">No songs found</div>'}</div>
+  `);
+}
+
+function rowHTML(s,i){
+  const on=curIdx===i;
+  return`<div class="s-row${on?' on':''}" id="row-${s.id}" data-i="${i}">
+    <span class="s-num">${on?'♫':i+1}</span>
+    <button class="play-circle" onclick="clickPlay(${i})">${on&&isPlay?'⏸':'▶'}</button>
+    <div class="s-title-col" onclick="clickPlay(${i})">
+      <div class="t">${s.title}</div>
+      <div class="sub">${s.album_title||''}</div>
+    </div>
+    <div class="s-art" onclick="clickPlay(${i})">${s.artist_name||'—'}</div>
+    <span class="badge">${s.genre_name||'—'}</span>
+    <span class="s-yr">${s.release_year||'—'}</span>
+    <span class="s-dur">${fmt(s.duration_sec)}</span>
+    <div class="row-acts" onclick="event.stopPropagation()">
+      ${rateHTML(s.id,s.avg_rating)}
+      <button class="ib${likedSet.has(s.id)?' liked':''}" onclick="toggleLike(${s.id})">${likedSet.has(s.id)?'❤️':'🤍'}</button>
+      <button class="ib" onclick="delSong(${s.id})">🗑️</button>
+    </div>
+  </div>`;
+}
+
+function rateHTML(id,avg){
+  const r=Math.round(avg||0);
+  return`<span class="stars-row">${[1,2,3,4,5].map(n=>`<span class="star${n<=r?' on':''}" onclick="rateSong(${id},${n})">★</span>`).join('')}</span>`;
+}
+
+// ━━━ AUDIO ━━━
+function clickPlay(i){if(curIdx===i){tog();return;}playSong(i);}
+
+function playSong(i){
+  if(i<0||i>=curSongs.length)return;
+  curIdx=i;const s=curSongs[i];
+  document.getElementById('pTitle').textContent=s.title;
+  document.getElementById('pArtist').textContent=s.artist_name||'—';
+  document.getElementById('pLike').textContent=likedSet.has(s.id)?'❤️':'🤍';
+  AUD.pause();AUD.removeAttribute('src');AUD.load();
+  if(s.preview_url&&s.preview_url.trim()){
+    AUD.src=s.preview_url.trim();AUD.load();
+    AUD.play().catch(()=>toast('Press ▶ to play',true));
+    setOn(true);
+  }else{setOn(false);toast('No preview URL for this song',true);}
+  P('/play',{song_id:s.id,user_id:1}).catch(()=>{});
+  refreshRows();
+}
+
+function setOn(v){isPlay=v;document.getElementById('pp').textContent=v?'⏸':'▶';document.getElementById('pDisc').className='p-disc'+(v?' on':'');refreshRows();}
+function refreshRows(){
+  document.querySelectorAll('.s-row').forEach(r=>{
+    const i=parseInt(r.dataset.i),on=i===curIdx;
+    r.classList.toggle('on',on);
+    const num=r.querySelector('.s-num');if(num)num.textContent=on?'♫':i+1;
+    const pb=r.querySelector('.play-circle');if(pb)pb.textContent=(on&&isPlay)?'⏸':'▶';
+  });
+}
+function tog(){if(!AUD.src||AUD.src===location.href)return;if(isPlay){AUD.pause();setOn(false);}else{AUD.play();setOn(true);}}
+function playAll(){if(curSongs.length)playSong(0);}
+function next(){if(curIdx<curSongs.length-1)playSong(curIdx+1);}
+function prev(){if(curIdx>0)playSong(curIdx-1);}
+
+AUD.addEventListener('ended',()=>{isPlay=false;next();});
+AUD.addEventListener('timeupdate',()=>{
+  if(!AUD.duration)return;
+  const p=AUD.currentTime/AUD.duration*100;
+  document.getElementById('pFill').style.width=p+'%';
+  document.getElementById('pCur').textContent=fmt(AUD.currentTime);
+  document.getElementById('pTot').textContent=fmt(AUD.duration);
+});
+function seek(e){const b=document.getElementById('pBar');AUD.currentTime=(e.offsetX/b.offsetWidth)*AUD.duration;}
+function vol(e){const b=e.currentTarget;const p=Math.min(1,Math.max(0,e.offsetX/b.offsetWidth));AUD.volume=p;document.getElementById('pVF').style.width=(p*100)+'%';}
+
+// ━━━ LIKE ━━━
+async function toggleLike(id){
+  if(likedSet.has(id)){likedSet.delete(id);toast('Removed from liked');}
+  else{likedSet.add(id);toast('Liked ❤️');}
+  const r=document.getElementById('row-'+id);
+  if(r){const b=r.querySelector('.ib.liked,.ib:not(.liked)');if(b){b.textContent=likedSet.has(id)?'❤️':'🤍';b.className='ib'+(likedSet.has(id)?' liked':'');}}
+  document.getElementById('pLike').textContent=likedSet.has(curSongs[curIdx]?.id)?'❤️':'🤍';
+}
+function likeNow(){if(curIdx>=0&&curSongs[curIdx])toggleLike(curSongs[curIdx].id);}
+
+// ━━━ RATE ━━━
+async function rateSong(song_id,stars){
+  await P('/rate',{song_id,user_id:1,stars});
+  toast(`Rated ${stars}★`);
+  const data=await G('/songs');curSongs=data;
+  const rows=document.getElementById('rows');if(!rows)return;
+  curSongs.forEach((s,i)=>{
+    const row=document.getElementById('row-'+s.id);
+    if(row){const sr=row.querySelector('.stars-row');if(sr)sr.outerHTML=rateHTML(s.id,s.avg_rating);}
+  });
+}
+
+// ━━━ DELETE SONG ━━━
+async function delSong(id){
+  if(!confirm('Delete this song?'))return;
+  await D('/songs/'+id);
+  curSongs=curSongs.filter(s=>s.id!==id);
+  toast('Song deleted');renderSongs(curSongs,'Songs');
+}
+
+// ━━━ ARTISTS ━━━
+async function renderArtists(){
+  set('<div class="spinner">Loading artists…</div>');
+  const data=await G('/artists');
+  set(`
+    <div class="sec"><div class="sec-t">Artists</div></div>
+    <div class="card-grid">
+      ${data.map(a=>`<div class="acard" onclick="searchArtist('${esc(a.name)}')">
+        <div class="acard-ico">🎤</div>
+        <div class="acard-name">${a.name}</div>
+        <div class="acard-sub">${a.country||'Unknown'} · ${a.song_count} songs</div>
+        <div class="acard-sub">${a.debut_year||''}${a.monthly_listeners?` · ${(a.monthly_listeners/1e6).toFixed(1)}M listeners`:''}</div>
+      </div>`).join('')}
+    </div>
+    <div class="sec"><div class="sec-t">Add Artist</div></div>
+    <div class="form-box">
+      <div class="fg3">
+        <input class="fi" id="aN" placeholder="Artist name *"/>
+        <input class="fi" id="aC" placeholder="Country"/>
+        <input class="fi" type="number" id="aY" placeholder="Debut year"/>
+        <button class="btn-g" onclick="addArtist()">+ Add</button>
+      </div>
+    </div>`);
+}
+
+function searchArtist(name){
+  go('songs');
+  document.getElementById('fbar').style.display='flex';
+  loadSongs({artist:name});
+  document.getElementById('pgTitle').textContent='🎤 '+name;
+}
+
+async function addArtist(){
+  const name=document.getElementById('aN').value.trim();
+  if(!name)return toast('Name required',true);
+  await P('/artists',{name,country:document.getElementById('aC').value,debut_year:document.getElementById('aY').value||null});
+  artists=await G('/artists');toast(`Artist "${name}" added!`);renderArtists();
+}
+
+// ━━━ PLAYLISTS ━━━
+async function renderPlaylists(){
+  set('<div class="spinner">Loading playlists…</div>');
+  const data=await G('/playlists');
+  set(`
+    <div class="sec"><div class="sec-t">Playlists</div><div class="sec-s">${data.length} playlists</div></div>
+    <div class="pl-grid">
+      ${data.map(pl=>`
+        <div class="pl-card">
+          <div class="pl-head">
+            <div>
+              <div class="pl-name">${pl.name}</div>
+              <div class="pl-meta">by ${pl.owner_name||'Unknown'} · ${pl.track_count} tracks</div>
+              <div class="pl-badges">
+                <span class="pill ${pl.is_public?'pub':'priv'}">${pl.is_public?'Public':'Private'}</span>
+                ${pl.is_collaborative?'<span class="pill collab">Collaborative</span>':''}
+              </div>
+            </div>
+            <button class="btn-r" onclick="delPL(${pl.id})">✕</button>
+          </div>
+          ${pl.tracks.map(t=>`
+            <div class="pl-track">
+              <span class="pl-track-num">${t.position}</span>
+              <span class="pl-track-title">${t.title}</span>
+              <span class="pl-track-dur">${fmt(t.duration_sec)}</span>
+            </div>`).join('')}
+        </div>`).join('')}
+    </div>
+    <div class="sec"><div class="sec-t">Create Playlist</div></div>
+    <div class="form-box">
+      <div class="fg2">
+        <input class="fi" id="plN" placeholder="Playlist name *"/>
+        <select class="fi" id="plO"><option value="">Select Owner</option>${users.map(u=>`<option value="${u.id}">${u.display_name}</option>`).join('')}</select>
+        <button class="btn-g" onclick="addPL()">+ Create</button>
+      </div>
+    </div>`);
+}
+
+async function addPL(){
+  const name=document.getElementById('plN').value.trim();
+  if(!name)return toast('Name required',true);
+  await P('/playlists',{name,owner_id:document.getElementById('plO').value||1});
+  playlists=await G('/playlists');toast(`"${name}" created!`);renderPlaylists();
+}
+
+async function delPL(id){
+  if(!confirm('Delete playlist?'))return;
+  await D('/playlists/'+id);playlists=await G('/playlists');toast('Deleted');renderPlaylists();
+}
+
+// ━━━ MOOD MIX ━━━
+const moodColors=['#f1c40f','#3498db','#e74c3c','#e67e22','#1abc9c','#9b59b6'];
+let selMood=null;
+
+async function renderMood(){
+  set(`
+    <div class="sec"><div class="sec-t">🌈 Mood Mix Generator</div><div class="sec-s">Select a mood to generate a personalized playlist</div></div>
+    <div class="mood-grid">
+      ${moods.map((m,i)=>`
+        <div class="mood-card" id="mc-${m.id}" style="background:${moodColors[i%moodColors.length]}22;border-color:${moodColors[i%moodColors.length]}44"
+             onclick="selectMood(${m.id})">
+          <div class="mood-emoji">${m.emoji||'🎵'}</div>
+          <div class="mood-name">${m.name}</div>
+        </div>`).join('')}
+    </div>
+    <div id="moodResult"></div>
+  `);
+}
+
+async function selectMood(mid){
+  document.querySelectorAll('.mood-card').forEach(c=>c.classList.remove('sel'));
+  document.getElementById('mc-'+mid)?.classList.add('sel');
+  selMood=mid;
+  document.getElementById('moodResult').innerHTML='<div class="spinner">Generating playlist…</div>';
+  const rows=await P('/mood-mix',{mood_id:mid,user_id:1});
+  if(!rows.length){document.getElementById('moodResult').innerHTML='<div class="empty">No songs for this mood yet</div>';return;}
+  const mx=rows[0].final_score||1;
+  document.getElementById('moodResult').innerHTML=`
+    <div class="sec"><div class="sec-t">Generated Playlist</div><div class="sec-s">Ranked by composite score</div></div>
+    <div class="chart-card">
+      ${rows.map((r,i)=>`
+        <div class="bar-row" style="cursor:pointer" onclick="playMoodSong(${i})">
+          <div class="bar-label"><b>${i+1}.</b> ${r.title} <span style="color:var(--muted);font-size:0.7rem">— ${r.artist_name||'—'}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${Math.round(r.final_score/mx*100)}%;background:var(--purple)"></div></div>
+          <div class="bar-val" style="color:var(--purple);width:40px">${r.final_score}</div>
+        </div>`).join('')}
+    </div>`;
+  // store mood results so we can play them
+  window._moodSongs=rows.map(r=>({...r,preview_url:r.preview_url}));
+}
+
+function playMoodSong(i){
+  curSongs=window._moodSongs||[];curIdx=-1;playSong(i);
+}
+
+// ━━━ SQL SHOWCASE ━━━
+let sqls=[],selSQL=null;
+async function renderShowcase(){
+  if(!sqls.length)sqls=await G('/showcase');
+  set(`
+    <div class="sec"><div class="sec-t">🔬 SQL Showcase</div><div class="sec-s">22 live queries running against MySQL</div></div>
+    <div class="sql-layout">
+      <div class="sql-list">
+        ${sqls.map(q=>`
+          <div class="sql-item" id="sq-${q.id}" onclick="runSQL(${q.id})">
+            <div class="sql-item-label">${q.label}</div>
+            <span class="sql-item-cat cat-${q.cat}">${q.cat}</span>
+          </div>`).join('')}
+      </div>
+      <div class="sql-panel" id="sqlPanel">
+        <div class="empty" style="padding:3rem">← Select a query to run it live</div>
+      </div>
+    </div>`);
+}
+
+async function runSQL(id){
+  document.querySelectorAll('.sql-item').forEach(e=>e.classList.remove('active'));
+  document.getElementById('sq-'+id)?.classList.add('active');
+  document.getElementById('sqlPanel').innerHTML='<div class="spinner">Running query…</div>';
+  const d=await P('/showcase/run',{id});
+  if(d.error){document.getElementById('sqlPanel').innerHTML=`<div class="empty" style="color:var(--red)">Error: ${d.error}</div>`;return;}
+  const cols=d.rows.length?Object.keys(d.rows[0]):[];
+  document.getElementById('sqlPanel').innerHTML=`
+    <div class="sql-top">
+      <div style="font-weight:700;margin-bottom:0.5rem">${d.label}</div>
+      <div style="font-size:0.72rem;color:var(--muted)">${d.rows.length} rows returned</div>
+    </div>
+    <div class="sql-code">${d.sql}</div>
+    <div class="sql-results">
+      <table class="rtable">
+        <thead><tr>${cols.map(c=>`<th>${c}</th>`).join('')}</tr></thead>
+        <tbody>${d.rows.map(r=>`<tr>${cols.map(c=>`<td>${r[c]??'—'}</td>`).join('')}</tr>`).join('')}</tbody>
+      </table>
+    </div>`;
+}
+
+// ━━━ MANAGE CATALOG ━━━
+async function renderManage(){
+  const songs=await G('/songs');
+  set(`
+    <div class="sec"><div class="sec-t">Add New Song</div></div>
+    <div class="form-box">
+      <div class="fg4">
+        <input class="fi" id="mT" placeholder="Song title *"/>
+        <select class="fi" id="mAr"><option value="">Artist</option>${artists.map(a=>`<option value="${a.id}">${a.name}</option>`).join('')}</select>
+        <select class="fi" id="mAl"><option value="">Album</option>${albums.map(a=>`<option value="${a.id}">${a.title}</option>`).join('')}</select>
+        <select class="fi" id="mG"><option value="">Genre</option>${genres.map(g=>`<option value="${g.id}">${g.name}</option>`).join('')}</select>
+        <input class="fi" type="number" id="mDur" placeholder="Duration (sec)" value="180"/>
+        <input class="fi" id="mDate" type="date" placeholder="Release date"/>
+        <input class="fi" id="mURL" placeholder="Preview MP3 URL"/>
+        <button class="btn-g" style="align-self:end" onclick="addSong()">+ Add Song</button>
+      </div>
+    </div>
+    <div class="sec"><div class="sec-t">Song Catalog</div><div class="sec-s">${songs.length} songs</div></div>
+    <div style="overflow-x:auto">
+    <table class="manage-table">
+      <thead><tr><th>#</th><th>Title</th><th>Artist</th><th>Genre</th><th>Plays</th><th>Avg ★</th><th>Preview</th><th>Actions</th></tr></thead>
+      <tbody>
+        ${songs.map((s,i)=>`<tr>
+          <td style="color:var(--muted);font-family:'JetBrains Mono',monospace;font-size:0.72rem">${i+1}</td>
+          <td><b>${s.title}</b></td>
+          <td style="color:var(--muted)">${s.artist_name||'—'}</td>
+          <td><span class="badge">${s.genre_name||'—'}</span></td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:0.78rem">${s.play_count}</td>
+          <td style="color:var(--gold)">${s.avg_rating?s.avg_rating+'★':'—'}</td>
+          <td style="font-size:0.7rem;max-width:120px;overflow:hidden;text-overflow:ellipsis">
+            ${s.preview_url?`<a href="${s.preview_url}" target="_blank" style="color:var(--blue)">URL ↗</a>`:'<span style="color:var(--red)">None</span>'}
+          </td>
+          <td><div style="display:flex;gap:0.3rem">
+            <button class="btn-b" onclick="editSong(${s.id},'${esc(s.title)}')">Edit</button>
+            <button class="btn-r" onclick="manDelSong(${s.id})">Delete</button>
+          </div></td>
+        </tr>`).join('')}
+      </tbody>
+    </table>
+    </div>`);
+}
+
+async function addSong(){
+  const title=document.getElementById('mT').value.trim();
+  if(!title)return toast('Title required',true);
+  const body={
+    title,
+    artist_id:document.getElementById('mAr').value||null,
+    album_id:document.getElementById('mAl').value||null,
+    genre_id:document.getElementById('mG').value||null,
+    duration_sec:document.getElementById('mDur').value||180,
+    release_date:document.getElementById('mDate').value||null,
+    preview_url:document.getElementById('mURL').value||null
+  };
+  const d=await P('/songs',body);
+  if(d.error)return toast('Error: '+d.error,true);
+  toast(`"${title}" added!`);renderManage();
+}
+
+async function manDelSong(id){
+  if(!confirm('Delete this song? (removes from playlists and ratings too)'))return;
+  await D('/songs/'+id);toast('Deleted');renderManage();
+}
+
+async function editSong(id,oldTitle){
+  const newTitle=prompt('Edit song title:',oldTitle);
+  if(!newTitle||newTitle===oldTitle)return;
+  await PUT('/songs/'+id,{title:newTitle});
+  toast('Updated!');renderManage();
+}
+
+// ━━━ SEARCH ━━━
+let st;
+document.getElementById('sInput').addEventListener('input',e=>{
+  clearTimeout(st);const q=e.target.value.trim();
+  if(!q){document.getElementById('sugg').classList.remove('show');return;}
+  st=setTimeout(async()=>{
+    const items=await G('/suggest?q='+encodeURIComponent(q));
+    const box=document.getElementById('sugg');
+    if(!items.length){box.classList.remove('show');return;}
+    box.innerHTML=items.map(i=>`<div class="sugg-item" onclick="doSearch('${esc(i.label)}','${i.type}')"><span class="stag ${i.type}">${i.type}</span>${i.label}</div>`).join('');
+    box.classList.add('show');
+  },220);
+});
+document.getElementById('sInput').addEventListener('keydown',e=>{
+  if(e.key==='Enter'){document.getElementById('sugg').classList.remove('show');doSearch(e.target.value,'song');}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.search-wrap'))document.getElementById('sugg').classList.remove('show');});
+
+async function doSearch(label,type){
+  document.getElementById('sugg').classList.remove('show');
+  document.getElementById('sInput').value=label;
+  go('songs');
+  document.getElementById('fbar').style.display='flex';
+  if(type==='artist')await loadSongs({artist:label});
+  else if(type==='genre')await loadSongs({genre:label});
+  else await loadSongs({search:label});
+  if(type==='song'&&curSongs.length)playSong(0);
+}
+
+// ━━━ FILTERS ━━━
+let curF='all';
+function setF(f,btn){
+  curF=f;document.querySelectorAll('.fbtn').forEach(b=>b.classList.remove('on'));btn.classList.add('on');
+  document.getElementById('fGenre').style.display=f==='genre'?'block':'none';
+  document.getElementById('fArtist').style.display=f==='artist'?'block':'none';
+  document.getElementById('fYear').style.display=f==='year'?'block':'none';
+  if(f==='all')loadSongs();
+}
+function doF(){
+  const p={};
+  if(curF==='genre'){const v=document.getElementById('fGenre').value;if(v)p.genre=v;}
+  if(curF==='artist'){const v=document.getElementById('fArtist').value;if(v)p.artist=v;}
+  if(curF==='year'){const v=document.getElementById('fYear').value;if(v)p.year=v;}
+  loadSongs(p);
+}
+
+boot();
+</script>
+</body>
+</html>
